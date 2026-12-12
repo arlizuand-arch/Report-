@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Highway Parking Report</title>
+<meta name="claude:search" content="Aplikasi laporan parkir jalan tol. Pilih periode bulan dan tahun, lalu lihat tabel Detail Highway Parking berisi tanggal, rute tol, lokasi parkir, E-Money, Cash dan saldo, dimulai dari Beginning Balance.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: satu kolom lebar maksimum 1100px; kartu judul dengan ikon, kartu Periode sejajar, kartu tabel dengan header bertingkat. */
+  :root {
+    --bg: #f2f5f9;
+    --surface: #ffffff;
+    --fg: #111c2b;
+    --muted: #66758a;
+    --line: #e3e9f0;
+    --primary: #0f766e;
+    --primary-deep: #0b5a54;
+    --primary-soft: #e3f4f1;
+    --on-primary: #ffffff;
+    --accent: #f59e0b;
+    --accent-soft: #fff4dc;
+    --field: #f6f8fb;
+    --danger: #e5484d;
+    --shadow: 0 1px 2px rgba(16, 28, 43, .05), 0 8px 24px rgba(16, 28, 43, .06);
+    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d141c; --surface: #151f2a; --fg: #e9eff6; --muted: #8b9bb0; --line: #243242;
+      --primary: #2bb3a6; --primary-deep: #159085; --primary-soft: #14302f; --on-primary: #04201d;
+      --accent: #fbbf24; --accent-soft: #2e2512; --field: #1b2836;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .3);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d141c; --surface: #151f2a; --fg: #e9eff6; --muted: #8b9bb0; --line: #243242;
+    --primary: #2bb3a6; --primary-deep: #159085; --primary-soft: #14302f; --on-primary: #04201d;
+    --accent: #fbbf24; --accent-soft: #2e2512; --field: #1b2836;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .3);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    padding-block: 24px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); min-width: 0; overflow: hidden; }
+
+  .title-card { padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+  .badge { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 11px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; }
+  .badge svg { width: 22px; height: 22px; }
+  h1 { margin: 0; font: 700 .9rem/1.2 var(--font); letter-spacing: -.01em; text-wrap: balance; }
+
+  .period { padding: 16px 20px; }
+  h2 { margin: 0; font: 600 .95rem/1.3 var(--font); letter-spacing: -.005em; }
+  .fields { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px 20px; margin-top: 12px; }
+  .field { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .field label { font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; flex: 0 0 auto; }
+  select {
+    appearance: none; -webkit-appearance: none;
+    font: 500 .85rem var(--font); color: var(--fg); background-color: var(--field);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2366758a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 7px 28px 7px 12px; min-width: 0; width: auto; flex: 0 0 auto; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select:hover { border-color: var(--primary); }
+  select:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+  .table-head { padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+  .chip { font-size: .78rem; font-weight: 600; color: var(--primary); background: var(--primary-soft); padding: 4px 12px; border-radius: 999px; }
+  .scroll { overflow-x: auto; border-top: 1px solid var(--line); }
+  table { border-collapse: collapse; width: max-content; min-width: 0; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 12px; text-align: center; border-bottom: 1px solid var(--line); }
+  thead th { white-space: nowrap; background: var(--primary); color: var(--on-primary); font-weight: 600; border-bottom: 1px solid var(--primary-deep); border-left: 1px solid rgba(255, 255, 255, .16); letter-spacing: .01em; }
+  thead th:first-child { border-left: 0; }
+  thead tr.sub th { background: var(--primary-deep); color: #fff; font-weight: 500; font-size: .8rem; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) thead tr.sub th { color: var(--on-primary); } }
+  :root[data-theme="dark"] thead tr.sub th { color: var(--on-primary); }
+  td { border-left: 1px solid var(--line); }
+  td:first-child { border-left: 0; }
+  tbody td.label { text-align: left; font-weight: 600; background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); padding-left: 16px; }
+  tbody td.num { text-align: right; background: var(--accent-soft); }
+  tbody td.act { background: var(--accent-soft); padding: 6px 12px; }
+  .actions { display: flex; justify-content: center; gap: 6px; }
+  .icon-btn {
+    width: 32px; height: 32px; display: grid; place-items: center; padding: 0; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    transition: background-color .15s, border-color .15s;
+  }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn.input { color: var(--primary); }
+  .icon-btn.edit { color: var(--fg); }
+  .icon-btn.delete { color: var(--danger); }
+  .icon-btn.delete.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .icon-btn:hover { background: var(--field); border-color: currentColor; }
+  .icon-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .icon-btn:disabled:hover { background: var(--surface); border-color: var(--line); }
+  tbody td.data-cell { text-align: center; }
+  tbody td.data-cell.num { text-align: right; background: transparent; }
+  tbody tr.data-row td { background: var(--surface); }
+  tbody tr.data-row.band td { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; background: rgba(8, 16, 26, .55);
+    display: flex; align-items: center; justify-content: center;
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  }
+  .modal {
+    width: 100%; max-width: 560px; max-height: 100%; display: flex; flex-direction: column; min-height: 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .35); overflow: hidden;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .modal-head h2 { font-size: 1rem; }
+  .close-btn { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; cursor: pointer; color: var(--muted); background: transparent; border: 0; border-radius: 8px; }
+  .close-btn:hover { background: var(--field); color: var(--fg); }
+  .close-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .close-btn svg { width: 18px; height: 18px; }
+  #entry-form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+  .modal-body { overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; margin: 0; min-width: 0; }
+  legend { font-size: .78rem; font-weight: 600; color: var(--primary); padding: 0 6px; }
+  .f { min-width: 0; }
+  .f label { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .f input {
+    width: 100%; min-width: 0; font: 500 .88rem var(--font); color: var(--fg); background: var(--field);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .f input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .btn { font: 600 .85rem var(--font); padding: 8px 16px; border-radius: 10px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+  .btn:hover { background: var(--field); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .btn.primary:hover { background: var(--primary-deep); border-color: var(--primary-deep); }
+  .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  th.c-date, td.c-date { width: 140px; padding-left: 2px; padding-right: 2px; }
+  th.c-date { letter-spacing: .01em; }
+  .clip { width: 136px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  th.c-wide, td.c-wide { width: 250px; }
+  th.c-130, td.c-130 { width: 130px; }
+  th.c-140, td.c-140 { width: 140px; }
+  .clipw, .clip130, .clip140 { margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .clipw { width: 226px; }
+  .clip130 { width: 106px; }
+  .clip140 { width: 116px; }
+  tfoot td { background: var(--primary-soft); font-weight: 600; border-top: 1px solid var(--line); }
+  tfoot tr:first-child td { border-top: 2px solid var(--primary); }
+  tfoot td.foot-label { text-align: left; padding-left: 16px; }
+  tfoot td.num { text-align: right; }
+  .money { position: relative; display: block; }
+  .money::before { content: "Rp"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: .8rem; font-weight: 600; color: var(--muted); pointer-events: none; }
+  .money input { padding-left: 34px; text-align: right; }
+  .f input[readonly] { color: var(--muted); cursor: default; }
+  .profile { padding: 16px 20px; }
+  .p-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+  .p-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .p-msg { font-size: .78rem; font-weight: 600; color: var(--primary); }
+  .p-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  @media (max-width: 640px) { .p-fields { grid-template-columns: 1fr; } }
+  .profile .f input[readonly] { color: var(--fg); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  #confirm-list { display: flex; flex-direction: column; }
+  .crow { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+  .crow span { color: var(--muted); }
+  .crow strong { text-align: right; word-break: break-word; }
+  /* Seluruh garis tabel berwarna hitam */
+  table { border: 1px solid #000; }
+  table th, table td { border: 1px solid #000 !important; }
+  table, table th, table td { font-size: .75rem !important; }
+  .scroll { border-top-color: #000; }
+  .pdf-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 14px 20px; border-top: 1px solid #000; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .85rem; z-index: 100; max-width: 90vw; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  #toast.err { background: #b42318; }
+  #toast[hidden] { display: none; }
+</style>
+
+<div class="wrap">
+  <div class="card title-card">
+    <h1>Highway Parking Report</h1>
+  </div>
+
+  <div class="card profile">
+    <div class="p-head">
+      <h2>Profile</h2>
+      <button type="button" class="btn" id="p-toggle" aria-expanded="false" aria-controls="p-body">Show</button>
+    </div>
+    <div id="p-body" hidden>
+    <div class="p-fields">
+      <div class="f"><label for="p-name">Name</label><input type="text" id="p-name" autocomplete="off" readonly></div>
+      <div class="f"><label for="p-user">User</label><input type="text" id="p-user" autocomplete="off" readonly></div>
+      <div class="f"><label for="p-plat">Plat No</label><input type="text" id="p-plat" autocomplete="off" autocapitalize="characters" readonly></div>
+    </div>
+    <div class="p-actions">
+      <button type="button" class="btn" id="p-edit">Edit</button>
+      <button type="button" class="btn primary" id="p-save" disabled>Save</button>
+      <span class="p-msg" id="p-msg" role="status"></span>
+    </div>
+    </div>
+  </div>
+
+  <div class="card period" role="group" aria-labelledby="periode-title">
+    <h2 id="periode-title">Periode</h2>
+    <div class="fields">
+      <div class="field">
+        <label for="month">Month</label>
+        <select id="month"></select>
+      </div>
+      <div class="field">
+        <label for="year">Year</label>
+        <select id="year"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-head">
+      <h2>Detail Highway Parking</h2>
+      <span class="chip" id="range"></span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2" class="c-date"><div class="clip">Date</div></th>
+            <th colspan="2">Highway</th>
+            <th rowspan="2" class="c-wide"><div class="clipw">Parking Loc</div></th>
+            <th colspan="2">E-Money</th>
+            <th colspan="2">Cash</th>
+            <th rowspan="2" class="c-140"><div class="clip140">Balance</div></th>
+            <th rowspan="2">Action</th>
+          </tr>
+          <tr class="sub">
+            <th class="c-wide"><div class="clipw">Start</div></th>
+            <th class="c-wide"><div class="clipw">Arrived</div></th>
+            <th class="c-130"><div class="clip130">IN</div></th>
+            <th class="c-130"><div class="clip130">OUT</div></th>
+            <th class="c-130"><div class="clip130">IN</div></th>
+            <th class="c-130"><div class="clip130">OUT</div></th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr>
+            <td class="label" colspan="8">Beginning Balance</td>
+            <td class="num" id="begin-bal"></td>
+            <td class="act"></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td class="foot-label" colspan="4">Subtotal :</td>
+            <td class="num" id="sub-em-in"></td>
+            <td class="num" id="sub-em-out"></td>
+            <td class="num" id="sub-cash-in"></td>
+            <td class="num" id="sub-cash-out"></td>
+            <td class="num" id="sub-bal"></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="pdf-bar">
+      <button type="button" class="btn primary" id="pdf-btn">Export PDF</button>
+      <span class="p-msg" id="pdf-msg" role="status"></span>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title">Input Data</h2>
+      <button type="button" class="close-btn" id="close-x" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form id="entry-form" autocomplete="off">
+      <div class="modal-body">
+        <div class="f">
+          <label for="f-date">Date</label>
+          <input type="date" id="f-date" min="2026-01-01" max="2035-12-31" required>
+        </div>
+        <fieldset>
+          <legend>Highway</legend>
+          <div class="grid2">
+            <div class="f"><label for="f-start">Start</label><input type="text" id="f-start"></div>
+            <div class="f"><label for="f-arrived">Arrived</label><input type="text" id="f-arrived"></div>
+          </div>
+        </fieldset>
+        <div class="f">
+          <label for="f-loc">Parking Loc</label>
+          <input type="text" id="f-loc">
+        </div>
+        <fieldset>
+          <legend>E-Money</legend>
+          <div class="grid2">
+            <div class="f"><label for="f-em-in">IN</label><span class="money"><input type="text" inputmode="decimal" autocomplete="off" id="f-em-in"></span></div>
+            <div class="f"><label for="f-em-out">OUT</label><span class="money"><input type="text" inputmode="decimal" autocomplete="off" id="f-em-out"></span></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Cash</legend>
+          <div class="grid2">
+            <div class="f"><label for="f-cash-in">IN</label><span class="money"><input type="text" inputmode="decimal" autocomplete="off" id="f-cash-in"></span></div>
+            <div class="f"><label for="f-cash-out">OUT</label><span class="money"><input type="text" inputmode="decimal" autocomplete="off" id="f-cash-out"></span></div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cancel-btn">Batal</button>
+        <button type="button" class="btn primary" id="save-btn">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="confirm-overlay" style="z-index:60" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" style="max-width:440px">
+    <div class="modal-head"><h2 id="confirm-title">Konfirmasi</h2></div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:.9rem;line-height:1.5">Apakah data berikut sudah benar dan ingin disimpan?</p>
+      <div id="confirm-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" id="confirm-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="confirm-yes">Yes</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="notice-overlay" style="z-index:60" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="notice-title" style="max-width:440px">
+    <div class="modal-head"><h2 id="notice-title">Profile belum lengkap</h2></div>
+    <div class="modal-body">
+      <p style="margin:0;font-size:.9rem;line-height:1.5">Name, User, dan Plat No pada card Profile harus terisi semua dan sudah di-Save sebelum data bisa disimpan. Isian Input Data Anda akan dipertahankan.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" id="notice-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="notice-ok">Isi Profile</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+  var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var monthEl = document.getElementById("month");
+  var yearEl = document.getElementById("year");
+  var rangeEl = document.getElementById("range");
+
+  months.forEach(function (name, i) {
+    var o = document.createElement("option");
+    o.value = i; o.textContent = name;
+    monthEl.appendChild(o);
+  });
+  for (var y = 2026; y <= 2035; y++) {
+    var o = document.createElement("option");
+    o.value = y; o.textContent = y;
+    yearEl.appendChild(o);
+  }
+
+  monthEl.value = 11;   // December
+  yearEl.value = 2026;
+
+  function updateRange() {
+    rangeEl.textContent = months[monthEl.value] + " " + yearEl.value;
+  }
+  monthEl.addEventListener("change", updateRange);
+  yearEl.addEventListener("change", updateRange);
+  updateRange();
+
+  /* Modal Input Data */
+  var overlay = document.getElementById("overlay");
+  var form = document.getElementById("entry-form");
+  var rowsEl = document.getElementById("rows");
+  var lastFocus = null;
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  var editingSeq = null;
+
+  function setVal(id, v) { document.getElementById(id).value = v; }
+
+  function openModal(en) {
+    lastFocus = document.activeElement;
+    form.reset();
+    if (en) {
+      editingSeq = en.seq;
+      setVal("f-date", en.date); setVal("f-start", en.start); setVal("f-arrived", en.arrived); setVal("f-loc", en.loc);
+      setMoney("f-em-in", en.emIn); setMoney("f-em-out", en.emOut);
+      setMoney("f-cash-in", en.cashIn); setMoney("f-cash-out", en.cashOut);
+    } else {
+      editingSeq = null;
+      var t = new Date(), k = selectedKey();
+      var nowKey = t.getFullYear() + "-" + pad(t.getMonth() + 1);
+      setVal("f-date", k === nowKey ? k + "-" + pad(t.getDate()) : k + "-01");
+    }
+    if (draft) {
+      if (draft.seq === (en ? en.seq : null)) {
+        DRAFT_IDS.forEach(function (id) { document.getElementById(id).value = draft.v[id]; });
+      }
+      draft = null;
+    }
+    overlay.hidden = false;
+    document.getElementById("f-date").focus();
+  }
+  function closeModal() {
+    overlay.hidden = true;
+    editingSeq = null;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function findEntry(id) {
+    for (var i = 0; i < entries.length; i++) if (entries[i].seq === id) return entries[i];
+    return null;
+  }
+
+  /* Hapus memakai dua klik: klik pertama meminta konfirmasi, klik kedua menghapus */
+  function askDelete(btn, en) {
+    if (btn.classList.contains("confirm")) {
+      btn.disabled = true;
+      apiPost({ action: "delete", seq: en.seq, date: en.date }).then(function () {
+        entries = entries.filter(function (x) { return x.seq !== en.seq; });
+        saveEntries();
+        render();
+        toast("Data dihapus");
+      }).catch(function (err) {
+        btn.disabled = false;
+        toast("Gagal menghapus: " + err.message, true);
+      });
+      return;
+    }
+    btn.classList.add("confirm");
+    btn.title = "Klik lagi untuk menghapus";
+    setTimeout(function () { btn.classList.remove("confirm"); btn.title = "Hapus"; }, 3000);
+  }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".icon-btn");
+    if (!btn) return;
+    var tr = btn.closest("tr.data-row");
+    var en = tr ? findEntry(Number(tr.dataset.id)) : null;
+    if (btn.classList.contains("input")) openModal(null);
+    else if (btn.classList.contains("edit") && en) openModal(en);
+    else if (btn.classList.contains("delete") && en) askDelete(btn, en);
+  });
+  document.getElementById("close-x").addEventListener("click", closeModal);
+  document.getElementById("cancel-btn").addEventListener("click", closeModal);
+  overlay.addEventListener("mousedown", function (e) { if (e.target === overlay) closeModal(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (!document.getElementById("notice-overlay").hidden) { document.getElementById("notice-overlay").hidden = true; return; }
+      if (!document.getElementById("confirm-overlay").hidden) { closeConfirm(); return; }
+      if (!overlay.hidden) closeModal();
+    }
+  });
+
+  function fmtDate(v) {
+    var p = v.split("-");
+    if (p.length !== 3) return v;
+    return pad(Number(p[2])) + " " + months[Number(p[1]) - 1].slice(0, 3) + " " + p[0];
+  }
+  function fmtNum(v) {
+    return v === "" ? "" : "Rp " + Number(v).toLocaleString("id-ID", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  var colKinds = [
+    ["c-date", "clip"], ["c-wide", "clipw"], ["c-wide", "clipw"], ["c-wide", "clipw"],
+    ["c-130", "clip130"], ["c-130", "clip130"], ["c-130", "clip130"], ["c-130", "clip130"],
+    ["c-140", "clip140"]
+  ];
+
+  var actionHtml =
+    '<div class="actions">' +
+    '<button type="button" class="icon-btn input" title="Input" aria-label="Input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>' +
+    '<button type="button" class="icon-btn edit" title="Edit" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' +
+    '<button type="button" class="icon-btn delete" title="Hapus" aria-label="Hapus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
+    '</div>';
+
+  /* Penyimpanan: data utama di Google Spreadsheet (Apps Script), localStorage hanya cache */
+  var API_URL = "https://script.google.com/macros/s/AKfycbz5no2emqhSSLHL-YNWkXQXX8Lf0yhFLjyAPvZbZ2g5F0QRo3SHjmMfIYrYadvP1ZAo/exec";
+  var STORE_KEY = "highway-parking-entries-v1";
+
+  var toastEl = document.getElementById("toast"), toastTimer = null;
+  function toast(msg, isErr) {
+    toastEl.textContent = msg;
+    toastEl.className = isErr ? "err" : "";
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, isErr ? 5000 : 2200);
+  }
+
+  function apiPost(body) {
+    return fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || "Gagal menghubungi server");
+      return j.data;
+    });
+  }
+  function apiGet(query) {
+    return fetch(API_URL + "?" + query).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || "Gagal menghubungi server");
+      return j.data;
+    });
+  }
+
+  function cleanEntries(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (en) { return en && typeof en.date === "string"; }).map(function (en, i) {
+      var t = function (v) { return typeof v === "string" ? v : (v === null || v === undefined ? "" : String(v)); };
+      return {
+        seq: Number(en.seq), date: en.date,
+        start: t(en.start), arrived: t(en.arrived), loc: t(en.loc),
+        emIn: t(en.emIn), emOut: t(en.emOut), cashIn: t(en.cashIn), cashOut: t(en.cashOut),
+        balance: t(en.balance)
+      };
+    });
+  }
+
+  function loadEntries() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      return cleanEntries(raw ? JSON.parse(raw) : []);
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function saveEntries() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(entries)); } catch (err) {}
+  }
+
+  var entries = loadEntries();
+
+  function syncFromServer() {
+    apiGet("action=list").then(function (data) {
+      entries = cleanEntries(data);
+      saveEntries();
+      render();
+    }).catch(function (err) {
+      toast("Gagal memuat dari Spreadsheet: " + err.message, true);
+    });
+    apiGet("action=profile").then(function (p) {
+      if (!p || typeof p !== "object") return;
+      if (!pSave.disabled) return; /* jangan timpa jika sedang diedit */
+      var any = false;
+      ["name", "user", "plat"].forEach(function (k) {
+        if (typeof p[k] === "string" && p[k]) {
+          document.getElementById("p-" + k).value = p[k];
+          any = true;
+        }
+      });
+      if (any) {
+        try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (err) {}
+      }
+    }).catch(function () {});
+  }
+  var beginCell = document.getElementById("begin-bal");
+
+  /* Balance = (E-Money IN + Cash IN) - (E-Money OUT + Cash OUT) */
+  function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  /* Format Rupiah pada kolom isian: titik ribuan, koma untuk desimal */
+  function formatMoneyStr(raw) {
+    var cleaned = raw.replace(/[^0-9,]/g, "");
+    var ci = cleaned.indexOf(",");
+    var ip = ci === -1 ? cleaned : cleaned.slice(0, ci);
+    var dp = ci === -1 ? null : cleaned.slice(ci + 1).replace(/,/g, "").slice(0, 2);
+    ip = ip.replace(/^0+(?=\d)/, "");
+    ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return dp === null ? ip : (ip || "0") + "," + dp;
+  }
+  function formatMoneyInput(el) {
+    var old = el.value;
+    var caret = el.selectionStart === null ? old.length : el.selectionStart;
+    var sig = old.slice(0, caret).replace(/[^0-9,]/g, "").length;
+    var nv = formatMoneyStr(old);
+    el.value = nv;
+    var pos = 0, seen = 0;
+    while (pos < nv.length && seen < sig) { if (/[0-9,]/.test(nv.charAt(pos))) seen++; pos++; }
+    try { el.setSelectionRange(pos, pos); } catch (err) {}
+  }
+  function readMoney(id) {
+    var t = document.getElementById(id).value.replace(/\./g, "").replace(",", ".");
+    return t === "" || t === "." ? "" : t;
+  }
+  function setMoney(id, norm) {
+    document.getElementById(id).value = norm === "" ? "" : formatMoneyStr(String(norm).replace(".", ","));
+  }
+  function setBalanceDisplay(n) {
+    var txt = formatMoneyStr(String(Math.abs(n)).replace(".", ","));
+    document.getElementById("f-balance").value = (n < 0 ? "-" : "") + txt;
+  }
+  function round2(x) { return Math.round(x * 100) / 100; }
+  function calcNet(en) {
+    return round2(num(en.emIn) + num(en.cashIn) - (num(en.emOut) + num(en.cashOut)));
+  }
+  /* Balance baris = Balance baris sebelumnya + ( E-Money IN + Cash IN ) - ( E-Money OUT + Cash OUT ) */
+  function balanceBefore(date, selfSeq) {
+    var sum = 0;
+    entries.forEach(function (en) {
+      if (selfSeq !== null && en.seq === selfSeq) return;
+      var before = en.date < date || (en.date === date && (selfSeq === null || en.seq < selfSeq));
+      if (before) sum += calcNet(en);
+    });
+    return round2(sum);
+  }
+  function updateBalanceField() {
+    var v = function (id) { return document.getElementById(id).value; };
+    var date = v("f-date");
+    var prev = date ? balanceBefore(date, editingSeq) : 0;
+    setBalanceDisplay(round2(prev + calcNet({
+      emIn: readMoney("f-em-in"), emOut: readMoney("f-em-out"), cashIn: readMoney("f-cash-in"), cashOut: readMoney("f-cash-out")
+    })));
+  }
+
+  function selectedKey() {
+    return yearEl.value + "-" + pad(Number(monthEl.value) + 1);
+  }
+
+  function byDate(a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return a.seq - b.seq;
+  }
+
+  /* Balance akhir bulan sebelumnya: balance dari entri terakhir sebelum bulan terpilih */
+  function previousBalance(key) {
+    var sum = 0;
+    entries.forEach(function (en) {
+      if (en.date.slice(0, 7) < key) sum += calcNet(en);
+    });
+    return round2(sum);
+  }
+
+  function buildRow(en, bal, span, band) {
+    var cells = [
+      fmtDate(en.date), en.start, en.arrived, en.loc,
+      fmtNum(en.emIn), fmtNum(en.emOut), fmtNum(en.cashIn), fmtNum(en.cashOut), fmtNum(String(bal))
+    ];
+    var tr = document.createElement("tr");
+    tr.className = "data-row" + (band ? " band" : "");
+    tr.dataset.id = en.seq;
+    cells.forEach(function (text, i) {
+      if (i === 0 && span === 0) return;
+      var td = document.createElement("td");
+      td.className = "data-cell" + (i >= 4 ? " num" : "");
+      if (i === 0 && span > 1) td.setAttribute("rowspan", span);
+      var k = colKinds[i];
+      td.classList.add(k[0]);
+      var d = document.createElement("div");
+      d.className = k[1];
+      d.textContent = text;
+      d.title = text;
+      td.appendChild(d);
+      tr.appendChild(td);
+    });
+    var act = document.createElement("td");
+    act.className = "data-cell";
+    act.innerHTML = actionHtml;
+    tr.appendChild(act);
+    return tr;
+  }
+
+  /* Baris kosong di bawah Beginning Balance: tombol tambah aktif, edit dan hapus aktif setelah ada data */
+  function buildBlankRow() {
+    var tr = document.createElement("tr");
+    tr.className = "data-row blank-row";
+    for (var i = 0; i < 9; i++) {
+      var td = document.createElement("td");
+      td.className = "data-cell" + (i >= 4 ? " num" : "");
+      var k = colKinds[i];
+      td.classList.add(k[0]);
+      var d = document.createElement("div");
+      d.className = k[1];
+      d.innerHTML = "&nbsp;";
+      td.appendChild(d);
+      tr.appendChild(td);
+    }
+    var act = document.createElement("td");
+    act.className = "data-cell";
+    act.innerHTML = actionHtml
+      .replace('class="icon-btn edit"', 'class="icon-btn edit" disabled')
+      .replace('class="icon-btn delete"', 'class="icon-btn delete" disabled');
+    tr.appendChild(act);
+    return tr;
+  }
+
+  /* Subtotal bulan terpilih, lalu Balance E-Money (IN - OUT) dan Balance Cash (IN - OUT) */
+  function setRp(id, n) { document.getElementById(id).textContent = fmtNum(String(n)); }
+  function updateTotals(list) {
+    var t = { emIn: 0, emOut: 0, cashIn: 0, cashOut: 0 };
+    list.forEach(function (en) {
+      t.emIn += num(en.emIn); t.emOut += num(en.emOut);
+      t.cashIn += num(en.cashIn); t.cashOut += num(en.cashOut);
+    });
+    Object.keys(t).forEach(function (k) { t[k] = round2(t[k]); });
+    setRp("sub-em-in", t.emIn);
+    setRp("sub-em-out", t.emOut);
+    setRp("sub-cash-in", t.cashIn);
+    setRp("sub-cash-out", t.cashOut);
+  }
+
+  function render() {
+    var key = selectedKey();
+    beginCell.textContent = fmtNum(String(previousBalance(key)));
+    Array.prototype.slice.call(rowsEl.querySelectorAll("tr.data-row")).forEach(function (r) { r.remove(); });
+    var list = entries
+      .filter(function (en) { return en.date.slice(0, 7) === key; })
+      .sort(byDate);
+    updateTotals(list);
+    setRp("sub-bal", list.reduce(function (b, en) { return round2(b + calcNet(en)); }, previousBalance(key)));
+    if (!list.length) {
+      rowsEl.appendChild(buildBlankRow());
+      return;
+    }
+    var bal = previousBalance(key);
+    var band = false;
+    /* Baris dengan tanggal yang sama digabung pada kolom Date, warna selang-seling per tanggal */
+    for (var gi = 0; gi < list.length; ) {
+      var gj = gi;
+      while (gj < list.length && list[gj].date === list[gi].date) gj++;
+      var size = gj - gi;
+      for (var r = gi; r < gj; r++) {
+        bal = round2(bal + calcNet(list[r]));
+        rowsEl.appendChild(buildRow(list[r], bal, r === gi ? size : 0, band));
+      }
+      band = !band;
+      gi = gj;
+    }
+  }
+
+  monthEl.addEventListener("change", render);
+  yearEl.addEventListener("change", render);
+
+  var saving = false;
+  function saveEntry() {
+    if (saving) return;
+    var g = function (id) { return document.getElementById(id).value.trim(); };
+    var date = g("f-date");
+    if (!date) { document.getElementById("f-date").focus(); return; }
+    var isEdit = editingSeq !== null;
+    var editId = editingSeq;
+    var old = isEdit ? findEntry(editId) : null;
+    var rec = {
+      seq: isEdit ? editId : null, date: date,
+      start: g("f-start"), arrived: g("f-arrived"), loc: g("f-loc"),
+      emIn: readMoney("f-em-in"), emOut: readMoney("f-em-out"),
+      cashIn: readMoney("f-cash-in"), cashOut: readMoney("f-cash-out"),
+      balance: ""
+    };
+    var saveBtn = document.getElementById("save-btn");
+    saving = true; saveBtn.disabled = true; saveBtn.textContent = "Menyimpan...";
+    var req = isEdit
+      ? apiPost({ action: "update", entry: rec, oldDate: old ? old.date : "" })
+      : apiPost({ action: "save", entry: rec });
+    req.then(function (saved) {
+      saved = cleanEntries([saved])[0];
+      if (isEdit) {
+        entries = entries.map(function (x) { return x.seq === editId ? saved : x; });
+      } else {
+        entries.push(saved);
+      }
+      saveEntries();
+      monthEl.value = Number(date.slice(5, 7)) - 1;
+      yearEl.value = date.slice(0, 4);
+      updateRange();
+      render();
+      closeModal();
+      toast("Tersimpan ke Spreadsheet");
+    }).catch(function (err) {
+      toast("Gagal menyimpan: " + err.message, true);
+    }).then(function () {
+      saving = false; saveBtn.disabled = false; saveBtn.textContent = "Simpan";
+    });
+  }
+
+  ["f-em-in", "f-em-out", "f-cash-in", "f-cash-out"].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener("input", function () { formatMoneyInput(el); });
+  });
+  function askSave() {
+    if (!profileOk()) {
+      document.getElementById("notice-overlay").hidden = false;
+      document.getElementById("notice-ok").focus();
+      return;
+    }
+    var g = function (id) { return document.getElementById(id).value.trim(); };
+    var m = function (id) { var v = readMoney(id); return v === "" ? "" : fmtNum(v); };
+    var date = g("f-date");
+    if (!date) { document.getElementById("f-date").focus(); return; }
+    var items = [["Date", fmtDate(date)], ["Highway Start", g("f-start")], ["Highway Arrived", g("f-arrived")], ["Parking Loc", g("f-loc")],
+      ["E-Money IN", m("f-em-in")], ["E-Money OUT", m("f-em-out")], ["Cash IN", m("f-cash-in")], ["Cash OUT", m("f-cash-out")]];
+    var list = document.getElementById("confirm-list");
+    list.textContent = "";
+    items.forEach(function (it) {
+      if (!it[1]) return;
+      var row = document.createElement("div"); row.className = "crow";
+      var a = document.createElement("span"); a.textContent = it[0];
+      var b = document.createElement("strong"); b.textContent = it[1];
+      row.appendChild(a); row.appendChild(b); list.appendChild(row);
+    });
+    document.getElementById("confirm-overlay").hidden = false;
+    document.getElementById("confirm-yes").focus();
+  }
+  function closeConfirm() { document.getElementById("confirm-overlay").hidden = true; }
+  document.getElementById("confirm-yes").addEventListener("click", function () { closeConfirm(); saveEntry(); });
+  document.getElementById("confirm-cancel").addEventListener("click", function () { closeConfirm(); document.getElementById("save-btn").focus(); });
+  document.getElementById("save-btn").addEventListener("click", askSave);
+  form.addEventListener("submit", function (e) { e.preventDefault(); });
+  form.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); askSave(); }
+  });
+
+  /* Profile: Edit membuka isian, Save menyimpan ke browser lalu mengunci kembali */
+  var PROFILE_KEY = "highway-parking-profile-v1";
+  var pIds = ["p-name", "p-user", "p-plat"];
+  var pEdit = document.getElementById("p-edit"), pSave = document.getElementById("p-save"), pMsg = document.getElementById("p-msg"), pTimer = null;
+  function setProfileEditing(on) {
+    pIds.forEach(function (id) { document.getElementById(id).readOnly = !on; });
+    pEdit.disabled = on;
+    pSave.disabled = !on;
+  }
+  (function () {
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") || {}; } catch (err) {}
+    document.getElementById("p-name").value = typeof p.name === "string" ? p.name : "";
+    document.getElementById("p-user").value = typeof p.user === "string" ? p.user : "";
+    document.getElementById("p-plat").value = typeof p.plat === "string" ? p.plat : "";
+  })();
+  var pToggle = document.getElementById("p-toggle"), pBody = document.getElementById("p-body");
+  pToggle.addEventListener("click", function () {
+    var open = pBody.hidden;
+    pBody.hidden = !open;
+    pToggle.textContent = open ? "Hide" : "Show";
+    pToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  pEdit.addEventListener("click", function () {
+    pMsg.textContent = "";
+    setProfileEditing(true);
+    document.getElementById("p-name").focus();
+  });
+  pSave.addEventListener("click", function () {
+    var v = function (id) { return document.getElementById(id).value.trim(); };
+    var p = { name: v("p-name"), user: v("p-user"), plat: v("p-plat").toUpperCase() };
+    document.getElementById("p-name").value = p.name;
+    document.getElementById("p-user").value = p.user;
+    document.getElementById("p-plat").value = p.plat;
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (err) {}
+    pMsg.textContent = "Menyimpan...";
+    apiPost({ action: "saveProfile", profile: p }).then(function () {
+      pMsg.textContent = "Tersimpan";
+      clearTimeout(pTimer);
+      pTimer = setTimeout(function () { pMsg.textContent = ""; }, 2500);
+    }).catch(function () {
+      pMsg.textContent = "Gagal sinkron ke Spreadsheet";
+    });
+    setProfileEditing(false);
+    clearTimeout(pTimer);
+    pTimer = setTimeout(function () { pMsg.textContent = ""; }, 2500);
+  });
+  pIds.forEach(function (id) {
+    document.getElementById(id).addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !pSave.disabled) { e.preventDefault(); pSave.click(); }
+    });
+  });
+
+  /* Simpan Input Data hanya jika Profile terisi semua dan sudah di-Save */
+  var DRAFT_IDS = ["f-date", "f-start", "f-arrived", "f-loc", "f-em-in", "f-em-out", "f-cash-in", "f-cash-out"];
+  var draft = null;
+  function profileOk() {
+    return pIds.every(function (id) { return document.getElementById(id).value.trim() !== ""; }) && pSave.disabled;
+  }
+  document.getElementById("notice-cancel").addEventListener("click", function () {
+    document.getElementById("notice-overlay").hidden = true;
+  });
+  document.getElementById("notice-ok").addEventListener("click", function () {
+    document.getElementById("notice-overlay").hidden = true;
+    draft = { seq: editingSeq, v: {} };
+    DRAFT_IDS.forEach(function (id) { draft.v[id] = document.getElementById(id).value; });
+    closeModal();
+    if (pBody.hidden) pToggle.click();
+    if (pSave.disabled) pEdit.click();
+    var first = pIds.filter(function (id) { return !document.getElementById(id).value.trim(); })[0] || "p-name";
+    var el = document.getElementById(first);
+    el.focus();
+    el.scrollIntoView({ block: "center" });
+  });
+
+  /* Export PDF: laporan bulan terpilih, tersimpan otomatis sebagai file */
+  var pdfDl = null, pdfMsg = document.getElementById("pdf-msg");
+  if (window.claude && window.claude.use) {
+    window.claude.use("downloads").then(function (d) { pdfDl = d; }).catch(function () {});
+  }
+  function exportPdf() {
+    pdfMsg.textContent = "";
+    if (!window.jspdf || !window.jspdf.jsPDF) { pdfMsg.textContent = "Pustaka PDF belum termuat. Periksa koneksi internet."; return; }
+    var key = selectedKey(), period = months[monthEl.value] + " " + yearEl.value;
+    var list = entries.filter(function (en) { return en.date.slice(0, 7) === key; }).sort(byDate);
+    var bal = previousBalance(key), t = { ei: 0, eo: 0, ci: 0, co: 0 };
+    var TEAL = [11, 90, 84], DEEP = [8, 66, 61], GOLD = [245, 158, 11], INK = [17, 28, 43];
+    var cream = { fillColor: [255, 244, 220], fontStyle: "bold" };
+    var body = [[{ content: "Beginning Balance", colSpan: 8, styles: Object.assign({ halign: "left" }, cream) }, { content: fmtNum(String(bal)), styles: Object.assign({ halign: "right" }, cream) }]];
+    list.forEach(function (en) {
+      bal = round2(bal + calcNet(en));
+      t.ei += num(en.emIn); t.eo += num(en.emOut); t.ci += num(en.cashIn); t.co += num(en.cashOut);
+      body.push([fmtDate(en.date), en.start, en.arrived, en.loc, fmtNum(en.emIn), fmtNum(en.emOut), fmtNum(en.cashIn), fmtNum(en.cashOut), fmtNum(String(bal))]);
+    });
+    var f = function (n) { return fmtNum(String(round2(n))); };
+    var foot = [[{ content: "Subtotal", colSpan: 4, styles: { halign: "left" } }, f(t.ei), f(t.eo), f(t.ci), f(t.co), fmtNum(String(bal))]];
+    var sub = function (s) { return { content: s, styles: { fillColor: DEEP } }; };
+    var head = [[{ content: "Date", rowSpan: 2 }, { content: "Highway", colSpan: 2 }, { content: "Parking Loc", rowSpan: 2 }, { content: "E-Money", colSpan: 2 }, { content: "Cash", colSpan: 2 }, { content: "Balance", rowSpan: 2 }],
+      [sub("Start"), sub("Arrived"), sub("IN"), sub("OUT"), sub("IN"), sub("OUT")]];
+
+    var doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 12;
+    var prof = ["p-name", "p-user", "p-plat"].map(function (id) { return document.getElementById(id).value.trim(); });
+
+    /* Kotak informasi */
+    doc.setFillColor(246, 248, 251); doc.setDrawColor(200, 208, 218);
+    doc.roundedRect(M, 31, W - 2 * M, 16, 2, 2, "FD");
+    var info = [["NAME", prof[0]], ["USER", prof[1]], ["PLAT NO", prof[2]], ["PERIODE", period]], cw = (W - 2 * M) / 4;
+    info.forEach(function (it, i) {
+      var x = M + 6 + i * cw;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(102, 117, 138); doc.text(it[0], x, 37);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(INK[0], INK[1], INK[2]); doc.text(it[1] || "-", x, 43);
+    });
+
+    doc.autoTable({
+      startY: 53, margin: { top: 30, left: M, right: M, bottom: 16 }, theme: "grid", head: head, body: body, foot: foot, showFoot: "lastPage",
+      styles: { font: "helvetica", fontSize: 8.5, cellPadding: 2.2, lineColor: [0, 0, 0], lineWidth: 0.2, textColor: INK, valign: "middle" },
+      headStyles: { fillColor: TEAL, textColor: [255, 255, 255], halign: "center", fontStyle: "bold" },
+      footStyles: { fillColor: [227, 244, 241], textColor: INK, fontStyle: "bold", halign: "right" },
+      alternateRowStyles: { fillColor: [243, 248, 247] },
+      columnStyles: { 0: { halign: "center", cellWidth: 24 }, 1: { cellWidth: 30 }, 2: { cellWidth: 30 }, 4: { halign: "right", cellWidth: 27 }, 5: { halign: "right", cellWidth: 27 }, 6: { halign: "right", cellWidth: 27 }, 7: { halign: "right", cellWidth: 27 }, 8: { halign: "right", cellWidth: 27 } }
+    });
+
+    /* Tanda tangan */
+    var y = doc.lastAutoTable.finalY + 10;
+    if (y + 30 > H - 16) { doc.addPage(); y = 40; }
+    var sx = W - M - 60;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(INK[0], INK[1], INK[2]);
+    doc.text("Dibuat oleh,", sx, y);
+    doc.setDrawColor(0, 0, 0); doc.line(sx, y + 20, sx + 60, y + 20);
+    doc.setFont("helvetica", "bold"); doc.text(prof[0] || prof[1] || "", sx, y + 25);
+
+    /* Kop dan footer di setiap halaman */
+    var n = doc.getNumberOfPages(), stamp = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    for (var i = 1; i <= n; i++) {
+      doc.setPage(i);
+      doc.setFillColor(TEAL[0], TEAL[1], TEAL[2]); doc.rect(0, 0, W, 22, "F");
+      doc.setFillColor(GOLD[0], GOLD[1], GOLD[2]); doc.rect(0, 22, W, 1.6, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.text("HIGHWAY PARKING REPORT", M, 13);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Laporan Parkir Jalan Tol", M, 18.5);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(period, W - M, 13, { align: "right" });
+      doc.setDrawColor(200, 208, 218); doc.line(M, H - 12, W - M, H - 12);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(102, 117, 138);
+      doc.text("Dicetak pada " + stamp, M, H - 7);
+      doc.text("Halaman " + i + " dari " + n, W - M, H - 7, { align: "right" });
+    }
+
+    var name = "Highway-Parking-Report-" + key + ".pdf";
+    try {
+      if (pdfDl) {
+        pdfDl.save({ filename: name, data: doc.output("arraybuffer") })
+          .then(function () { pdfMsg.textContent = "PDF tersimpan: " + name; })
+          .catch(function (e) { pdfMsg.textContent = e && e.code === "declined" ? "Penyimpanan dibatalkan." : "PDF tidak dapat disimpan di tampilan ini."; });
+      } else if (!window.claude) {
+        doc.save(name); pdfMsg.textContent = "PDF tersimpan: " + name;
+      } else {
+        pdfMsg.textContent = "Unduhan tidak tersedia di tampilan ini.";
+      }
+    } catch (err) { pdfMsg.textContent = "Gagal membuat PDF."; }
+  }
+  document.getElementById("pdf-btn").addEventListener("click", exportPdf);
+
+  render();
+  syncFromServer();
+</script>
+
+</body>
+</html>
